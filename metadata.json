@@ -1,0 +1,6 @@
+{
+  "name": "AEUR Campus Nacala – Repositório Digital",
+  "description": "Portal oficial de verificação e download de certificados, repositório documental integrado ao Google Drive e painel administrativo da Associação dos Estudantes da Universidade Rovuma – Campus Nacala.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

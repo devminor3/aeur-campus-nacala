@@ -1,0 +1,549 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator account for AEUR Campus Nacala repository.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "coordinator", "vice_coordinator", "secretary"]
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "name", "role", "createdBy", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile with customizable avatar and optional student number.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "studentNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "avatarDataUrl": {
+          "type": "string",
+          "maxLength": 160000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "Certificate": {
+      "title": "Certificate",
+      "description": "Issued or tracked certificate verification record in AEUR Campus Nacala digital repository.",
+      "type": "object",
+      "properties": {
+        "verificationCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 48,
+          "pattern": "^[A-Za-z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 150
+        },
+        "studentNameLower": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 150
+        },
+        "studentNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "categoryCode": {
+          "type": "string",
+          "enum": ["00", "01", "02", "03", "04", "05", "06", "07"]
+        },
+        "categoryName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "eventTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "issueDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pendente", "Em Processamento", "Emitido", "Disponível", "Entregue", "Revogado"]
+        },
+        "fileType": {
+          "type": "string",
+          "enum": ["pdf", "docx", "drive"]
+        },
+        "driveFileId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "driveWebViewLink": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "driveDownloadLink": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "templateName": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "workloadHours": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "approvedBy": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "verificationCode",
+        "studentName",
+        "studentNameLower",
+        "categoryCode",
+        "categoryName",
+        "eventTitle",
+        "issueDate",
+        "status",
+        "fileType",
+        "isPublic",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudentRecord": {
+      "title": "StudentRecord",
+      "description": "Admin-managed student registry with contact numbers and real-time emission status.",
+      "type": "object",
+      "properties": {
+        "studentNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 150
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "course": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "categoryCode": {
+          "type": "string",
+          "enum": ["00", "01", "02", "03", "04", "05", "06", "07"]
+        },
+        "eventTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "emissionStatus": {
+          "type": "string",
+          "enum": ["Pendente", "Em Processamento", "Emitido", "Disponível", "Entregue", "Revogado"]
+        },
+        "verificationCode": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "studentNumber",
+        "fullName",
+        "categoryCode",
+        "eventTitle",
+        "emissionStatus",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RepositoryDocument": {
+      "title": "RepositoryDocument",
+      "description": "Indexed Word, PDF, or Google Drive document within folders 00 to 07.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "categoryCode": {
+          "type": "string",
+          "enum": ["00", "01", "02", "03", "04", "05", "06", "07"]
+        },
+        "fileType": {
+          "type": "string",
+          "enum": ["pdf", "docx", "gdoc", "folder", "other"]
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "driveFileId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "driveFolderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "driveWebViewLink": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "driveDownloadLink": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "authenticated", "admin"]
+        },
+        "allowDownload": {
+          "type": "boolean"
+        },
+        "uploadedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "categoryCode",
+        "fileType",
+        "fileName",
+        "visibility",
+        "allowDownload",
+        "uploadedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CertificateTemplate": {
+      "title": "CertificateTemplate",
+      "description": "Word or PDF certificate template registered by administrators for automated issuance.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 150
+        },
+        "categoryCode": {
+          "type": "string",
+          "enum": ["00", "01", "02", "03", "04", "05", "06", "07"]
+        },
+        "format": {
+          "type": "string",
+          "enum": ["pdf", "docx"]
+        },
+        "driveFileId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "driveWebViewLink": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "placeholders": {
+          "type": "array",
+          "description": "Bounded list of merge tags supported by the template (max 15)."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "categoryCode",
+        "format",
+        "placeholders",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DocumentPermission": {
+      "title": "DocumentPermission",
+      "description": "Access control policy for a repository document or Drive file.",
+      "type": "object",
+      "properties": {
+        "docId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "docTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "driveFileId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "authenticated", "admin"]
+        },
+        "allowDownload": {
+          "type": "boolean"
+        },
+        "allowedEmails": {
+          "type": "array",
+          "description": "Bounded list of explicitly authorized emails (max 20)."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "docId",
+        "docTitle",
+        "visibility",
+        "allowDownload",
+        "allowedEmails",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AccessLog": {
+      "title": "AccessLog",
+      "description": "Immutable security and document access audit log entry.",
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "search",
+            "verify",
+            "download",
+            "upload",
+            "permission_change",
+            "status_update",
+            "certificate_issue",
+            "login",
+            "account_register",
+            "authorization"
+          ]
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "actorEmail": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "actorName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "targetType": {
+          "type": "string",
+          "enum": ["certificate", "document", "student", "template", "permission", "session", "account", "authorization"]
+        },
+        "targetId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "targetLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "categoryCode": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "action",
+        "actorUid",
+        "targetType",
+        "targetLabel",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized administrator registry."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles and custom avatar data URLs."
+    },
+    "/certificates/{certId}": {
+      "schema": { "$ref": "#/entities/Certificate" },
+      "description": "Publicly verifiable certificate registry indexed by verification code."
+    },
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentRecord" },
+      "description": "Protected student registry with phone numbers and real-time emission status."
+    },
+    "/repository_docs/{docId}": {
+      "schema": { "$ref": "#/entities/RepositoryDocument" },
+      "description": "Repository documents across folders 00 to 07 linked with Google Drive."
+    },
+    "/templates/{templateId}": {
+      "schema": { "$ref": "#/entities/CertificateTemplate" },
+      "description": "Word and PDF certificate templates managed by admins."
+    },
+    "/document_permissions/{permId}": {
+      "schema": { "$ref": "#/entities/DocumentPermission" },
+      "description": "Access permissions and visibility configuration per document."
+    },
+    "/access_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AccessLog" },
+      "description": "Append-only audit log of searches, downloads, uploads, and admin actions."
+    }
+  }
+}

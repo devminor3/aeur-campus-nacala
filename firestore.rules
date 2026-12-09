@@ -1,0 +1,408 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'pedronobrenobre480@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidCategoryCode(code) {
+      return code is string && code in ['00', '01', '02', '03', '04', '05', '06', '07'];
+    }
+
+    function isValidEmissionStatus(st) {
+      return st is string && st in ['Pendente', 'Em Processamento', 'Emitido', 'Disponível', 'Entregue', 'Revogado'];
+    }
+
+    // --- Validation Blueprints ---
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'role', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'name', 'role', 'createdBy', 'createdAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.role is string && data.role in ['admin', 'coordinator', 'vice_coordinator', 'secretary']
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'course', 'studentNumber', 'avatarDataUrl', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 0 && data.email.size() <= 254
+        && (!('course' in data) || (data.course is string && data.course.size() <= 140))
+        && (!('studentNumber' in data) || (data.studentNumber is string && data.studentNumber.size() <= 40))
+        && (!('avatarDataUrl' in data) || (data.avatarDataUrl is string && data.avatarDataUrl.size() <= 160000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCertificate(data) {
+      return data.keys().hasAll([
+          'verificationCode', 'studentName', 'studentNameLower', 'categoryCode',
+          'categoryName', 'eventTitle', 'issueDate', 'status', 'fileType',
+          'isPublic', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'verificationCode', 'studentName', 'studentNameLower', 'studentNumber',
+          'categoryCode', 'categoryName', 'eventTitle', 'issueDate', 'status',
+          'fileType', 'driveFileId', 'driveWebViewLink', 'driveDownloadLink',
+          'templateName', 'workloadHours', 'isPublic', 'createdBy', 'approvedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.verificationCode is string && data.verificationCode.size() >= 4 && data.verificationCode.size() <= 48 && data.verificationCode.matches('^[A-Za-z0-9_\\-]+$')
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 150
+        && data.studentNameLower is string && data.studentNameLower.size() >= 2 && data.studentNameLower.size() <= 150
+        && (!('studentNumber' in data) || (data.studentNumber is string && data.studentNumber.size() <= 40))
+        && isValidCategoryCode(data.categoryCode)
+        && data.categoryName is string && data.categoryName.size() >= 2 && data.categoryName.size() <= 120
+        && data.eventTitle is string && data.eventTitle.size() >= 2 && data.eventTitle.size() <= 200
+        && data.issueDate is string && data.issueDate.size() >= 4 && data.issueDate.size() <= 32
+        && isValidEmissionStatus(data.status)
+        && data.fileType is string && data.fileType in ['pdf', 'docx', 'drive']
+        && (!('driveFileId' in data) || (data.driveFileId is string && data.driveFileId.size() <= 128))
+        && (!('driveWebViewLink' in data) || (data.driveWebViewLink is string && data.driveWebViewLink.size() <= 500))
+        && (!('driveDownloadLink' in data) || (data.driveDownloadLink is string && data.driveDownloadLink.size() <= 500))
+        && (!('templateName' in data) || (data.templateName is string && data.templateName.size() <= 150))
+        && (!('workloadHours' in data) || (data.workloadHours is string && data.workloadHours.size() <= 32))
+        && (!('approvedBy' in data) || (data.approvedBy is string && data.approvedBy.size() <= 150))
+        && data.isPublic is bool
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudentRecord(data) {
+      return data.keys().hasAll([
+          'studentNumber', 'fullName', 'categoryCode', 'eventTitle',
+          'emissionStatus', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'studentNumber', 'fullName', 'phone', 'email', 'course',
+          'categoryCode', 'eventTitle', 'emissionStatus', 'verificationCode',
+          'notes', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.studentNumber is string && data.studentNumber.size() >= 2 && data.studentNumber.size() <= 40
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 150
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 32))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 254))
+        && (!('course' in data) || (data.course is string && data.course.size() <= 120))
+        && isValidCategoryCode(data.categoryCode)
+        && data.eventTitle is string && data.eventTitle.size() >= 2 && data.eventTitle.size() <= 200
+        && isValidEmissionStatus(data.emissionStatus)
+        && (!('verificationCode' in data) || (data.verificationCode is string && data.verificationCode.size() <= 48))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRepositoryDocument(data) {
+      return data.keys().hasAll([
+          'title', 'categoryCode', 'fileType', 'fileName',
+          'visibility', 'allowDownload', 'uploadedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'description', 'categoryCode', 'fileType', 'fileName',
+          'driveFileId', 'driveFolderId', 'driveWebViewLink', 'driveDownloadLink',
+          'visibility', 'allowDownload', 'uploadedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 200
+        && (!('description' in data) || (data.description is string && data.description.size() <= 500))
+        && isValidCategoryCode(data.categoryCode)
+        && data.fileType is string && data.fileType in ['pdf', 'docx', 'gdoc', 'folder', 'other']
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200
+        && (!('driveFileId' in data) || (data.driveFileId is string && data.driveFileId.size() <= 128))
+        && (!('driveFolderId' in data) || (data.driveFolderId is string && data.driveFolderId.size() <= 128))
+        && (!('driveWebViewLink' in data) || (data.driveWebViewLink is string && data.driveWebViewLink.size() <= 500))
+        && (!('driveDownloadLink' in data) || (data.driveDownloadLink is string && data.driveDownloadLink.size() <= 500))
+        && data.visibility is string && data.visibility in ['public', 'authenticated', 'admin']
+        && data.allowDownload is bool
+        && data.uploadedBy is string && data.uploadedBy.size() >= 1 && data.uploadedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTemplate(data) {
+      return data.keys().hasAll([
+          'name', 'categoryCode', 'format', 'placeholders',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'categoryCode', 'format', 'driveFileId', 'driveWebViewLink',
+          'placeholders', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 150
+        && isValidCategoryCode(data.categoryCode)
+        && data.format is string && data.format in ['pdf', 'docx']
+        && (!('driveFileId' in data) || (data.driveFileId is string && data.driveFileId.size() <= 128))
+        && (!('driveWebViewLink' in data) || (data.driveWebViewLink is string && data.driveWebViewLink.size() <= 500))
+        && data.placeholders is list && data.placeholders.size() <= 15
+        && (data.placeholders.size() == 0 || (data.placeholders[0] is string && data.placeholders[0].size() <= 64))
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDocumentPermission(data) {
+      return data.keys().hasAll([
+          'docId', 'docTitle', 'visibility', 'allowDownload',
+          'allowedEmails', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'docId', 'docTitle', 'driveFileId', 'visibility', 'allowDownload',
+          'allowedEmails', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.docId is string && data.docId.size() >= 1 && data.docId.size() <= 128
+        && data.docTitle is string && data.docTitle.size() >= 1 && data.docTitle.size() <= 200
+        && (!('driveFileId' in data) || (data.driveFileId is string && data.driveFileId.size() <= 128))
+        && data.visibility is string && data.visibility in ['public', 'authenticated', 'admin']
+        && data.allowDownload is bool
+        && data.allowedEmails is list && data.allowedEmails.size() <= 20
+        && (data.allowedEmails.size() == 0 || (data.allowedEmails[0] is string && data.allowedEmails[0].size() <= 254))
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAccessLog(data) {
+      return data.keys().hasAll(['action', 'actorUid', 'targetType', 'targetLabel', 'createdAt'])
+        && data.keys().hasOnly([
+          'action', 'actorUid', 'actorEmail', 'actorName',
+          'targetType', 'targetId', 'targetLabel', 'categoryCode', 'details', 'createdAt'
+        ])
+        && data.action is string && data.action in [
+          'search', 'verify', 'download', 'upload',
+          'permission_change', 'status_update', 'certificate_issue', 'login',
+          'account_register', 'authorization'
+        ]
+        && data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128
+        && (!('actorEmail' in data) || (data.actorEmail is string && data.actorEmail.size() <= 254))
+        && (!('actorName' in data) || (data.actorName is string && data.actorName.size() <= 120))
+        && data.targetType is string && data.targetType in [
+          'certificate', 'document', 'student', 'template', 'permission', 'session',
+          'account', 'authorization'
+        ]
+        && (!('targetId' in data) || (data.targetId is string && data.targetId.size() <= 128))
+        && data.targetLabel is string && data.targetLabel.size() >= 1 && data.targetLabel.size() <= 200
+        && (!('categoryCode' in data) || (data.categoryCode is string && data.categoryCode.size() <= 8))
+        && (!('details' in data) || (data.details is string && data.details.size() <= 400))
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isAdmin() && isValidAdmin(incoming())
+        && incoming().uid == uid
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(uid) && isAdmin() && isValidAdmin(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'email']);
+      allow delete: if isValidId(uid) && isAdmin() && uid != request.auth.uid;
+    }
+
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isSignedIn()
+        && isOwner(uid)
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(uid)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isSignedIn() && isOwner(uid) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'course', 'studentNumber', 'avatarDataUrl', 'updatedAt'])) ||
+          isAdmin()
+        );
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    match /certificates/{certId} {
+      allow get: if isValidId(certId) && (existing().isPublic == true || isAdmin());
+      allow list: if existing().isPublic == true || isAdmin();
+      allow create: if isValidId(certId)
+        && isAdmin()
+        && isValidCertificate(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(certId)
+        && isAdmin()
+        && isValidCertificate(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentName', 'studentNameLower', 'studentNumber', 'categoryCode',
+          'categoryName', 'eventTitle', 'issueDate', 'status', 'fileType',
+          'driveFileId', 'driveWebViewLink', 'driveDownloadLink',
+          'templateName', 'workloadHours', 'isPublic', 'approvedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(certId) && isAdmin();
+    }
+
+    match /students/{studentId} {
+      allow get: if isValidId(studentId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(studentId)
+        && isAdmin()
+        && isValidStudentRecord(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(studentId)
+        && isAdmin()
+        && isValidStudentRecord(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentNumber', 'fullName', 'phone', 'email', 'course',
+          'categoryCode', 'eventTitle', 'emissionStatus', 'verificationCode',
+          'notes', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(studentId) && isAdmin();
+    }
+
+    match /repository_docs/{docId} {
+      allow get: if isValidId(docId) && (
+        existing().visibility == 'public' ||
+        (existing().visibility == 'authenticated' && isSignedIn()) ||
+        isAdmin()
+      );
+      allow list: if existing().visibility == 'public' ||
+        (existing().visibility == 'authenticated' && isSignedIn()) ||
+        isAdmin();
+      allow create: if isValidId(docId)
+        && isAdmin()
+        && isValidRepositoryDocument(incoming())
+        && incoming().uploadedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(docId)
+        && isAdmin()
+        && isValidRepositoryDocument(incoming())
+        && incoming().uploadedBy == existing().uploadedBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'categoryCode', 'fileType', 'fileName',
+          'driveFileId', 'driveFolderId', 'driveWebViewLink', 'driveDownloadLink',
+          'visibility', 'allowDownload', 'updatedAt'
+        ]);
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    match /templates/{templateId} {
+      allow get: if isValidId(templateId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(templateId)
+        && isAdmin()
+        && isValidTemplate(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(templateId)
+        && isAdmin()
+        && isValidTemplate(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'categoryCode', 'format', 'driveFileId',
+          'driveWebViewLink', 'placeholders', 'updatedAt'
+        ]);
+      allow delete: if isValidId(templateId) && isAdmin();
+    }
+
+    match /document_permissions/{permId} {
+      allow get: if isValidId(permId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(permId)
+        && isAdmin()
+        && isValidDocumentPermission(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(permId)
+        && isAdmin()
+        && isValidDocumentPermission(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'docId', 'docTitle', 'driveFileId', 'visibility',
+          'allowDownload', 'allowedEmails', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(permId) && isAdmin();
+    }
+
+    match /access_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId)
+        && isValidAccessLog(incoming())
+        && incoming().createdAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isSignedIn() &&
+            incoming().actorUid == request.auth.uid &&
+            incoming().action in ['search', 'verify', 'download', 'login', 'account_register']
+          ) ||
+          (
+            !isSignedIn() &&
+            incoming().actorUid == 'guest' &&
+            incoming().action in ['search', 'verify', 'download']
+          )
+        );
+      allow update, delete: if false;
+    }
+  }
+}
